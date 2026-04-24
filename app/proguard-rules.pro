@@ -1,0 +1,2 @@
+-keep class com.misgastos.data.entities.** { *; }
+-dontwarn kotlin.**
