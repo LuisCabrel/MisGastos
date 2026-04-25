@@ -77,7 +77,7 @@ fun MovimientoItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(Surface3),
+            Modifier.padding(bottom = 8.dp).size(36.dp).clip(RoundedCornerShape(9.dp)).background(Surface3),
             contentAlignment = Alignment.Center
         ) { Text(icon, fontSize = 16.sp) }
 

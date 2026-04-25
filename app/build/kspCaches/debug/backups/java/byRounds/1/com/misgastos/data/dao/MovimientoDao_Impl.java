@@ -260,6 +260,35 @@ public final class MovimientoDao_Impl implements MovimientoDao {
   }
 
   @Override
+  public Flow<List<Integer>> getAniosConDatos() {
+    final String _sql = "SELECT DISTINCT anio FROM movimientos ORDER BY anio";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
+    return CoroutinesRoom.createFlow(__db, false, new String[] {"movimientos"}, new Callable<List<Integer>>() {
+      @Override
+      @NonNull
+      public List<Integer> call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final List<Integer> _result = new ArrayList<Integer>(_cursor.getCount());
+          while (_cursor.moveToNext()) {
+            final Integer _item;
+            _item = _cursor.getInt(0);
+            _result.add(_item);
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+        }
+      }
+
+      @Override
+      protected void finalize() {
+        _statement.release();
+      }
+    });
+  }
+
+  @Override
   public Flow<List<Integer>> getMesesConDatos(final int anio) {
     final String _sql = "SELECT DISTINCT mes FROM movimientos WHERE anio = ? ORDER BY mes";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);

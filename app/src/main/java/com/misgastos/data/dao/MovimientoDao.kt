@@ -13,6 +13,9 @@ interface MovimientoDao {
     @Query("SELECT * FROM movimientos WHERE anio = :anio ORDER BY mes DESC, id DESC")
     fun getByAnio(anio: Int): Flow<List<Movimiento>>
 
+    @Query("SELECT DISTINCT anio FROM movimientos ORDER BY anio")
+    fun getAniosConDatos(): Flow<List<Int>>
+
     @Query("SELECT DISTINCT mes FROM movimientos WHERE anio = :anio ORDER BY mes")
     fun getMesesConDatos(anio: Int): Flow<List<Int>>
 

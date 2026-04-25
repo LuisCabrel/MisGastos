@@ -14,17 +14,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.misgastos.data.entities.Movimiento
 import com.misgastos.ui.theme.*
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovimientoDialog(
     movimiento: Movimiento?,
     mesPorDefecto: Int,
+    anioPorDefecto: Int = Calendar.getInstance().get(Calendar.YEAR),
+    aniosDisponibles: List<Int> = listOf(Calendar.getInstance().get(Calendar.YEAR)),
     onDismiss: () -> Unit,
     onSave: (Movimiento) -> Unit,
     onDelete: ((Int) -> Unit)? = null
@@ -36,10 +40,18 @@ fun MovimientoDialog(
     var descripcion     by remember { mutableStateOf(movimiento?.descripcion ?: "") }
     var categoria       by remember { mutableStateOf(movimiento?.categoria ?: "Compras") }
     var mesSeleccionado by remember { mutableIntStateOf(movimiento?.mes ?: mesPorDefecto) }
-    var expandedCat     by remember { mutableStateOf(false) }
-    var expandedMes     by remember { mutableStateOf(false) }
-    var errorMonto      by remember { mutableStateOf(false) }
-    var errorDesc       by remember { mutableStateOf(false) }
+    var anioSeleccionado by remember { mutableIntStateOf(movimiento?.anio ?: anioPorDefecto) }
+
+    // Asegura que el año actual siempre esté disponible
+    val todosLosAnios = remember(aniosDisponibles, anioPorDefecto) {
+        (aniosDisponibles + anioPorDefecto).distinct().sorted()
+    }
+
+    var expandedCat  by remember { mutableStateOf(false) }
+    var expandedMes  by remember { mutableStateOf(false) }
+    var expandedAnio by remember { mutableStateOf(false) }
+    var errorMonto   by remember { mutableStateOf(false) }
+    var errorDesc    by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -47,12 +59,9 @@ fun MovimientoDialog(
             colors = CardDefaults.cardColors(containerColor = Surface1),
             border = BorderStroke(1.dp, BorderMid)
         ) {
-            Column(
-                Modifier
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                // ── Cabecera ─────────────────────────────────────────────
+            Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
+
+                // Cabecera
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -69,7 +78,7 @@ fun MovimientoDialog(
                 }
                 Spacer(Modifier.height(16.dp))
 
-                // ── Tipo ─────────────────────────────────────────────────
+                // Tipo
                 Text("TIPO", style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -78,54 +87,45 @@ fun MovimientoDialog(
                 }
                 Spacer(Modifier.height(14.dp))
 
-                // ── Monto ────────────────────────────────────────────────
+                // Monto
                 Text("MONTO (S/)", style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
-                    value        = monto,
+                    value         = monto,
                     onValueChange = { monto = it; errorMonto = false },
-                    modifier     = Modifier.fillMaxWidth(),
-                    placeholder  = { Text("0.00", fontFamily = FontFamily.Monospace, color = TextHint) },
+                    modifier      = Modifier.fillMaxWidth(),
+                    placeholder   = { Text("0.00", fontFamily = FontFamily.Monospace, color = TextHint) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError      = errorMonto,
-                    singleLine   = true,
-                    textStyle    = LocalTextStyle.current.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize   = 22.sp,
-                        fontWeight = FontWeight.SemiBold
+                    isError       = errorMonto,
+                    singleLine    = true,
+                    textStyle     = LocalTextStyle.current.copy(
+                        fontFamily = FontFamily.Monospace, fontSize = 22.sp, fontWeight = FontWeight.SemiBold
                     ),
                     colors = fieldColors()
                 )
-                if (errorMonto) {
-                    Text("Ingresa un monto valido mayor a 0", color = RedNeg, fontSize = 11.sp)
-                }
+                if (errorMonto) Text("Ingresa un monto valido mayor a 0", color = RedNeg, fontSize = 11.sp)
                 Spacer(Modifier.height(12.dp))
 
-                // ── Descripcion ──────────────────────────────────────────
+                // Descripcion
                 Text("DESCRIPCION", style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
-                    value        = descripcion,
+                    value         = descripcion,
                     onValueChange = { descripcion = it; errorDesc = false },
-                    modifier     = Modifier.fillMaxWidth(),
-                    placeholder  = { Text("Ej: Sueldo, Supermercado…", color = TextHint) },
-                    isError      = errorDesc,
-                    singleLine   = true,
-                    colors       = fieldColors()
+                    modifier      = Modifier.fillMaxWidth(),
+                    placeholder   = { Text("Ej: Sueldo, Supermercado...", color = TextHint) },
+                    isError       = errorDesc,
+                    singleLine    = true,
+                    colors        = fieldColors()
                 )
-                if (errorDesc) {
-                    Text("Escribe una descripcion", color = RedNeg, fontSize = 11.sp)
-                }
+                if (errorDesc) Text("Escribe una descripcion", color = RedNeg, fontSize = 11.sp)
                 Spacer(Modifier.height(12.dp))
 
-                // ── Categoria (solo gastos) ───────────────────────────────
+                // Categoria (solo gastos)
                 if (tipo == "gasto") {
                     Text("CATEGORIA", style = MaterialTheme.typography.labelSmall)
                     Spacer(Modifier.height(6.dp))
-                    ExposedDropdownMenuBox(
-                        expanded        = expandedCat,
-                        onExpandedChange = { expandedCat = it }
-                    ) {
+                    ExposedDropdownMenuBox(expanded = expandedCat, onExpandedChange = { expandedCat = it }) {
                         OutlinedTextField(
                             value         = "${CatIcons[categoria] ?: "📦"}  $categoria",
                             onValueChange = {},
@@ -134,11 +134,8 @@ fun MovimientoDialog(
                             trailingIcon  = { ExposedDropdownMenuDefaults.TrailingIcon(expandedCat) },
                             colors        = fieldColors()
                         )
-                        ExposedDropdownMenu(
-                            expanded        = expandedCat,
-                            onDismissRequest = { expandedCat = false },
-                            modifier        = Modifier.background(Surface2)
-                        ) {
+                        ExposedDropdownMenu(expanded = expandedCat, onDismissRequest = { expandedCat = false },
+                            modifier = Modifier.background(Surface2)) {
                             CATEGORIAS.forEach { cat ->
                                 DropdownMenuItem(
                                     text    = { Text("${CatIcons[cat] ?: "📦"}  $cat", color = TextPrimary) },
@@ -150,37 +147,58 @@ fun MovimientoDialog(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                // ── Mes ──────────────────────────────────────────────────
-                Text("MES", style = MaterialTheme.typography.labelSmall)
-                Spacer(Modifier.height(6.dp))
-                ExposedDropdownMenuBox(
-                    expanded        = expandedMes,
-                    onExpandedChange = { expandedMes = it }
-                ) {
-                    OutlinedTextField(
-                        value         = "${MESES[mesSeleccionado]} 2025",
-                        onValueChange = {},
-                        readOnly      = true,
-                        modifier      = Modifier.menuAnchor().fillMaxWidth(),
-                        trailingIcon  = { ExposedDropdownMenuDefaults.TrailingIcon(expandedMes) },
-                        colors        = fieldColors()
-                    )
-                    ExposedDropdownMenu(
-                        expanded        = expandedMes,
-                        onDismissRequest = { expandedMes = false },
-                        modifier        = Modifier.background(Surface2)
-                    ) {
-                        MESES.forEachIndexed { idx, nombre ->
-                            DropdownMenuItem(
-                                text    = { Text("$nombre 2025", color = TextPrimary) },
-                                onClick = { mesSeleccionado = idx; expandedMes = false }
+                // Mes y Año en fila
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("MES", style = MaterialTheme.typography.labelSmall)
+                        Spacer(Modifier.height(6.dp))
+                        ExposedDropdownMenuBox(expanded = expandedMes, onExpandedChange = { expandedMes = it }) {
+                            OutlinedTextField(
+                                value         = MESES_CORTO[mesSeleccionado],
+                                onValueChange = {},
+                                readOnly      = true,
+                                modifier      = Modifier.menuAnchor().fillMaxWidth(),
+                                trailingIcon  = { ExposedDropdownMenuDefaults.TrailingIcon(expandedMes) },
+                                colors        = fieldColors()
                             )
+                            ExposedDropdownMenu(expanded = expandedMes, onDismissRequest = { expandedMes = false },
+                                modifier = Modifier.background(Surface2)) {
+                                MESES.forEachIndexed { idx, nombre ->
+                                    DropdownMenuItem(
+                                        text    = { Text(nombre, color = TextPrimary) },
+                                        onClick = { mesSeleccionado = idx; expandedMes = false }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("AÑO", style = MaterialTheme.typography.labelSmall)
+                        Spacer(Modifier.height(6.dp))
+                        ExposedDropdownMenuBox(expanded = expandedAnio, onExpandedChange = { expandedAnio = it }) {
+                            OutlinedTextField(
+                                value         = anioSeleccionado.toString(),
+                                onValueChange = {},
+                                readOnly      = true,
+                                modifier      = Modifier.menuAnchor().fillMaxWidth(),
+                                trailingIcon  = { ExposedDropdownMenuDefaults.TrailingIcon(expandedAnio) },
+                                colors        = fieldColors()
+                            )
+                            ExposedDropdownMenu(expanded = expandedAnio, onDismissRequest = { expandedAnio = false },
+                                modifier = Modifier.background(Surface2)) {
+                                todosLosAnios.forEach { anio ->
+                                    DropdownMenuItem(
+                                        text    = { Text(anio.toString(), color = TextPrimary) },
+                                        onClick = { anioSeleccionado = anio; expandedAnio = false }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
 
-                // ── Eliminar ─────────────────────────────────────────────
+                // Eliminar
                 if (!esNuevo && onDelete != null) {
                     Button(
                         onClick  = { onDelete(movimiento!!.id); onDismiss() },
@@ -191,7 +209,7 @@ fun MovimientoDialog(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                // ── Cancelar / Guardar ───────────────────────────────────
+                // Cancelar / Guardar
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick  = onDismiss,
@@ -206,17 +224,15 @@ fun MovimientoDialog(
                             val m = monto.toDoubleOrNull()
                             if (m == null || m <= 0) { errorMonto = true; return@Button }
                             if (descripcion.isBlank()) { errorDesc = true; return@Button }
-                            onSave(
-                                Movimiento(
-                                    id          = movimiento?.id ?: 0,
-                                    descripcion = descripcion.trim(),
-                                    monto       = m,
-                                    tipo        = tipo,
-                                    categoria   = if (tipo == "gasto") categoria else "",
-                                    mes         = mesSeleccionado,
-                                    anio        = 2025
-                                )
-                            )
+                            onSave(Movimiento(
+                                id          = movimiento?.id ?: 0,
+                                descripcion = descripcion.trim(),
+                                monto       = m,
+                                tipo        = tipo,
+                                categoria   = if (tipo == "gasto") categoria else "",
+                                mes         = mesSeleccionado,
+                                anio        = anioSeleccionado
+                            ))
                             onDismiss()
                         },
                         modifier = Modifier.weight(1f),
@@ -230,10 +246,7 @@ fun MovimientoDialog(
 }
 
 @Composable
-private fun TipoBtn(
-    label: String, active: Boolean, color: Color, bg: Color,
-    modifier: Modifier = Modifier, onClick: () -> Unit
-) {
+private fun TipoBtn(label: String, active: Boolean, color: Color, bg: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier
             .clip(RoundedCornerShape(10.dp))
@@ -243,23 +256,69 @@ private fun TipoBtn(
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            label,
-            color      = if (active) color else TextSecondary,
-            fontSize   = 13.sp,
-            fontWeight = if (active) FontWeight.Medium else FontWeight.Normal
-        )
+        Text(label, color = if (active) color else TextSecondary, fontSize = 13.sp,
+            fontWeight = if (active) FontWeight.Medium else FontWeight.Normal)
     }
 }
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor     = Accent,
-    unfocusedBorderColor   = BorderMid,
-    focusedTextColor       = TextPrimary,
-    unfocusedTextColor     = TextPrimary,
-    cursorColor            = Accent,
-    focusedContainerColor  = Surface2,
-    unfocusedContainerColor= Surface2,
-    focusedLabelColor      = AccentLight,
+    focusedBorderColor      = Accent,
+    unfocusedBorderColor    = BorderMid,
+    focusedTextColor        = TextPrimary,
+    unfocusedTextColor      = TextPrimary,
+    cursorColor             = Accent,
+    focusedContainerColor   = Surface2,
+    unfocusedContainerColor = Surface2,
+    focusedLabelColor       = AccentLight,
 )
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PREVIEWS
+// ─────────────────────────────────────────────────────────────────────────────
+@Preview(name = "Dialog - Nuevo gasto", showBackground = true, backgroundColor = 0xFF0D0D1A)
+@Composable
+fun PreviewDialogNuevoGasto() {
+    MisGastosTheme {
+        MovimientoDialog(
+            movimiento       = null,
+            mesPorDefecto    = 3,
+            anioPorDefecto   = 2025,
+            aniosDisponibles = listOf(2024, 2025),
+            onDismiss        = {},
+            onSave           = {}
+        )
+    }
+}
+
+@Preview(name = "Dialog - Editar ingreso", showBackground = true, backgroundColor = 0xFF0D0D1A)
+@Composable
+fun PreviewDialogEditarIngreso() {
+    MisGastosTheme {
+        MovimientoDialog(
+            movimiento       = Movimiento(1, "Sueldo + freelance", 1350.0, "ingreso", "", 3, 2025),
+            mesPorDefecto    = 3,
+            anioPorDefecto   = 2025,
+            aniosDisponibles = listOf(2024, 2025),
+            onDismiss        = {},
+            onSave           = {},
+            onDelete         = {}
+        )
+    }
+}
+
+@Preview(name = "Dialog - Editar gasto", showBackground = true, backgroundColor = 0xFF0D0D1A)
+@Composable
+fun PreviewDialogEditarGasto() {
+    MisGastosTheme {
+        MovimientoDialog(
+            movimiento       = Movimiento(2, "Supermercado Wong", 180.0, "gasto", "Compras", 3, 2025),
+            mesPorDefecto    = 3,
+            anioPorDefecto   = 2025,
+            aniosDisponibles = listOf(2024, 2025),
+            onDismiss        = {},
+            onSave           = {},
+            onDelete         = {}
+        )
+    }
+}
