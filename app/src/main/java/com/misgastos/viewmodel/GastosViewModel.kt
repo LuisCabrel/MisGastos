@@ -10,46 +10,58 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 data class ResumenMes(
-    val mes: Int,
-    val anio: Int,
-    val ingresos: Double,
-    val gastos: Double,
-    val saldo: Double,
+    val mes: Int, val anio: Int,
+    val ingresos: Double, val gastos: Double, val saldo: Double,
     val movimientos: List<Movimiento>
 )
 
+data class FechaFiltro(val dia: Int, val mes: Int, val anio: Int) {
+    fun toComparable() = anio * 10000 + mes * 100 + dia
+}
+
 class GastosViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val dao = AppDatabase.getInstance(application).movimientoDao()
+    private val dao   = AppDatabase.getInstance(application).movimientoDao()
+    private val hoy   = Calendar.getInstance()
+    val anioHoy       = hoy.get(Calendar.YEAR)
+    val mesHoy        = hoy.get(Calendar.MONTH)
+    val diaHoy        = hoy.get(Calendar.DAY_OF_MONTH)
 
-    // Año y mes actuales por defecto = hoy
-    private val hoy = Calendar.getInstance()
-    private val _anioActual = MutableStateFlow(hoy.get(Calendar.YEAR))
-    private val _mesActual  = MutableStateFlow(hoy.get(Calendar.MONTH))
-
+    private val _anioActual = MutableStateFlow(anioHoy)
+    private val _mesActual  = MutableStateFlow(mesHoy)
     val anioActual: StateFlow<Int> = _anioActual.asStateFlow()
     val mesActual:  StateFlow<Int> = _mesActual.asStateFlow()
 
-    // Años disponibles (los que tienen datos + año actual)
-    val aniosDisponibles: StateFlow<List<Int>> = dao.getAniosConDatos()
-        .map { lista ->
-            val anioHoy = hoy.get(Calendar.YEAR)
-            (lista + anioHoy).distinct().sorted()
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf(hoy.get(Calendar.YEAR)))
+    // Rango de fechas para reportes
+    private val _fechaDesde = MutableStateFlow(FechaFiltro(1, 0, anioHoy))
+    private val _fechaHasta = MutableStateFlow(FechaFiltro(diaHoy, mesHoy, anioHoy))
+    val fechaDesde: StateFlow<FechaFiltro> = _fechaDesde.asStateFlow()
+    val fechaHasta: StateFlow<FechaFiltro> = _fechaHasta.asStateFlow()
 
-    // Movimientos del mes/año activo
+    val aniosDisponibles: StateFlow<List<Int>> = dao.getAniosConDatos()
+        .map { lista -> (lista + anioHoy).distinct().sorted() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf(anioHoy))
+
     val movimientosMesActual: StateFlow<List<Movimiento>> =
-        combine(_mesActual, _anioActual) { mes, anio -> Pair(mes, anio) }
+        combine(_mesActual, _anioActual) { m, a -> Pair(m, a) }
             .flatMapLatest { (mes, anio) -> dao.getByMes(mes, anio) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Todos los movimientos del año activo
     val todosMovimientos: StateFlow<List<Movimiento>> = _anioActual
-        .flatMapLatest { anio -> dao.getByAnio(anio) }
+        .flatMapLatest { dao.getByAnio(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Resumen del mes activo
+    // Movimientos filtrados por rango de fechas
+    val movimientosPorRango: StateFlow<List<Movimiento>> =
+        combine(_fechaDesde, _fechaHasta) { desde, hasta -> Pair(desde, hasta) }
+            .flatMapLatest { (desde, hasta) ->
+                dao.getByRango(
+                    desde.anio, desde.mes, desde.dia,
+                    hasta.anio, hasta.mes, hasta.dia
+                )
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val resumenMesActual: StateFlow<ResumenMes> = movimientosMesActual
         .map { lista ->
             val ing = lista.filter { it.tipo == "ingreso" }.sumOf { it.monto }
@@ -57,9 +69,8 @@ class GastosViewModel(application: Application) : AndroidViewModel(application) 
             ResumenMes(_mesActual.value, _anioActual.value, ing, gas, ing - gas, lista)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),
-            ResumenMes(_mesActual.value, _anioActual.value, 0.0, 0.0, 0.0, emptyList()))
+            ResumenMes(mesHoy, anioHoy, 0.0, 0.0, 0.0, emptyList()))
 
-    // Resumen de los 12 meses del año activo
     val resumenAnual: StateFlow<List<ResumenMes>> = todosMovimientos
         .map { lista ->
             (0..11).map { mes ->
@@ -71,36 +82,30 @@ class GastosViewModel(application: Application) : AndroidViewModel(application) 
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Navegación mes
-    fun setMes(mes: Int)  { _mesActual.value = mes }
+    // Navegación
+    fun setMes(mes: Int)   { _mesActual.value  = mes  }
+    fun setAnio(anio: Int) { _anioActual.value = anio }
     fun prevMes() {
-        if (_mesActual.value > 0) {
-            _mesActual.value--
-        } else {
-            // Retrocede al año anterior
-            _anioActual.value--
-            _mesActual.value = 11
-        }
+        if (_mesActual.value > 0) _mesActual.value--
+        else { _anioActual.value--; _mesActual.value = 11 }
     }
     fun nextMes() {
-        if (_mesActual.value < 11) {
-            _mesActual.value++
-        } else {
-            // Avanza al año siguiente
-            _anioActual.value++
-            _mesActual.value = 0
-        }
+        if (_mesActual.value < 11) _mesActual.value++
+        else { _anioActual.value++; _mesActual.value = 0 }
     }
-
-    // Navegación año
-    fun setAnio(anio: Int) { _anioActual.value = anio }
     fun prevAnio() { _anioActual.value-- }
     fun nextAnio() { _anioActual.value++ }
 
+    // Rango
+    fun setFechaDesde(f: FechaFiltro) { _fechaDesde.value = f }
+    fun setFechaHasta(f: FechaFiltro) { _fechaHasta.value = f }
+
     // CRUD
-    fun guardar(movimiento: Movimiento) = viewModelScope.launch {
-        if (movimiento.id == 0) dao.insertar(movimiento)
-        else                    dao.actualizar(movimiento)
+    fun guardar(m: Movimiento) = viewModelScope.launch {
+        if (m.id == 0) dao.insertar(m) else dao.actualizar(m)
     }
     fun eliminar(id: Int) = viewModelScope.launch { dao.eliminarPorId(id) }
+
+    // Limpiar toda la base de datos
+    fun limpiarTodo() = viewModelScope.launch { dao.eliminarTodo() }
 }

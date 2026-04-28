@@ -53,6 +53,7 @@ fun HistorialScreen(vm: GastosViewModel) {
     if (showDialog) {
         MovimientoDialog(
             movimiento       = editMov,
+            diaDefault       = vm.diaHoy,
             mesPorDefecto    = mesActual,
             anioPorDefecto   = anioActual,
             aniosDisponibles = aniosDisponibles,
@@ -212,15 +213,15 @@ fun HistorialContent(
 // PREVIEWS
 // ─────────────────────────────────────────────────────────────────────────────
 private val histMovs = listOf(
-    Movimiento(1,"Sueldo + freelance",1350.0,"ingreso","",3,2025),
-    Movimiento(2,"Supermercado Wong", 180.0,"gasto","Compras",3,2025),
-    Movimiento(3,"Luz del Sur",       120.0,"gasto","Servicios",3,2025),
-    Movimiento(4,"Sueldo marzo",     1050.0,"ingreso","",2,2025),
-    Movimiento(5,"Wong",              200.0,"gasto","Compras",2,2025),
-    Movimiento(6,"Sueldo + bono",    1200.0,"ingreso","",1,2025),
-    Movimiento(7,"Mercado",           150.0,"gasto","Compras",1,2025),
-    Movimiento(8,"Sueldo enero",      980.0,"ingreso","",0,2025),
-    Movimiento(9,"Supermercado",      120.0,"gasto","Compras",0,2025),
+    Movimiento(1,"Sueldo + freelance",1350.0,"ingreso","",  1, 3,2025),
+    Movimiento(2,"Supermercado Wong", 180.0,"gasto","Compras",   4, 3,2025),
+    Movimiento(3,"Luz del Sur",       120.0,"gasto","Servicios", 9, 3,2025),
+    Movimiento(4,"Sueldo marzo",     1050.0,"ingreso","",  1, 2,2025),
+    Movimiento(5,"Wong",              200.0,"gasto","Compras",   8, 2,2025),
+    Movimiento(6,"Sueldo + bono",    1200.0,"ingreso","",  1, 1,2025),
+    Movimiento(7,"Mercado",           150.0,"gasto","Compras",   3, 1,2025),
+    Movimiento(8,"Sueldo enero",      980.0,"ingreso","",  1, 0,2025),
+    Movimiento(9,"Supermercado",      120.0,"gasto","Compras",   5, 0,2025),
 )
 private val histAnual = (0..11).map { m ->
     val movs = histMovs.filter { it.mes == m }

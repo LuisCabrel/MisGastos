@@ -59,6 +59,7 @@ fun DashboardScreen(vm: GastosViewModel) {
     if (showDialog) {
         MovimientoDialog(
             movimiento       = editMovimiento,
+            diaDefault       = vm.diaHoy,
             mesPorDefecto    = mesActual,
             anioPorDefecto   = anioActual,
             aniosDisponibles = aniosDisponibles,
@@ -196,7 +197,7 @@ fun DashboardContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Movimientos", style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Todos","Ingresos","Gastos").forEach { f ->
                                 FilterChip(f, filtro == f.lowercase()) { onFiltroChange(f.lowercase()) }
                             }
@@ -204,7 +205,6 @@ fun DashboardContent(
                     }
                     MGDivider()
                 }
-                Spacer(modifier = Modifier.height(8.dp))
             }
 
             val lista = when (filtro) {
@@ -305,12 +305,12 @@ private fun LeyendaDot(color: Color, label: String) {
 // PREVIEWS
 // ─────────────────────────────────────────────────────────────────────────────
 private val movsMuestra = listOf(
-    Movimiento(1,"Sueldo + freelance",1350.0,"ingreso","",3,2025),
-    Movimiento(2,"Supermercado Wong", 180.0,"gasto","Compras",3,2025),
-    Movimiento(3,"Luz del Sur",       120.0,"gasto","Servicios",3,2025),
-    Movimiento(4,"Almuerzo trabajo",  180.0,"gasto","Comida",3,2025),
-    Movimiento(5,"Netflix",            35.0,"gasto","Entretenimiento",3,2025),
-    Movimiento(6,"Farmacia",           60.0,"gasto","Salud",3,2025),
+    Movimiento(1,"Sueldo + freelance",1350.0,"ingreso","",         1, 3,2025),
+    Movimiento(2,"Supermercado Wong", 180.0,"gasto","Compras",     4, 3,2025),
+    Movimiento(3,"Luz del Sur",       120.0,"gasto","Servicios",   9, 3,2025),
+    Movimiento(4,"Almuerzo trabajo",  180.0,"gasto","Comida",     15, 3,2025),
+    Movimiento(5,"Netflix",            35.0,"gasto","Entretenimiento",20,3,2025),
+    Movimiento(6,"Farmacia",           60.0,"gasto","Salud",      22, 3,2025),
 )
 private val resumenMuestra = ResumenMes(3,2025,1350.0,575.0,775.0, movsMuestra)
 private val anualMuestra   = (0..11).map { m ->
@@ -338,9 +338,9 @@ fun PreviewDashboardNormal() {
 @Composable
 fun PreviewDashboardDeficit() {
     val movs = listOf(
-        Movimiento(1,"Sueldo mayo",900.0,"ingreso","",4,2025),
-        Movimiento(2,"Mercado",    400.0,"gasto","Compras",4,2025),
-        Movimiento(3,"Alquiler",   600.0,"gasto","Servicios",4,2025),
+        Movimiento(1,"Sueldo mayo",900.0,"ingreso","", 1,4,2025),
+        Movimiento(2,"Mercado",    400.0,"gasto","Compras", 6,4,2025),
+        Movimiento(3,"Alquiler",   600.0,"gasto","Servicios",15,4,2025),
     )
     MisGastosTheme {
         DashboardContent(4,2025,ResumenMes(4,2025,900.0,1000.0,-100.0,movs),
@@ -361,8 +361,8 @@ fun PreviewDashboardVacio() {
 @Composable
 fun PreviewDashboard2024() {
     val movs2024 = listOf(
-        Movimiento(10,"Sueldo diciembre",1500.0,"ingreso","",11,2024),
-        Movimiento(11,"Navidad shopping",350.0,"gasto","Compras",11,2024),
+        Movimiento(10,"Sueldo diciembre",1500.0,"ingreso","",  1,11,2024),
+        Movimiento(11,"Navidad shopping", 350.0,"gasto","Compras",20,11,2024),
     )
     MisGastosTheme {
         DashboardContent(11,2024,ResumenMes(11,2024,1500.0,350.0,1150.0,movs2024),

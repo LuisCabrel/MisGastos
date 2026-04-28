@@ -11,6 +11,7 @@ data class Movimiento(
     val monto: Double,
     val tipo: String,       // "ingreso" | "gasto"
     val categoria: String,  // vacío para ingresos
+    val dia: Int = 1,       // 1-31
     val mes: Int,           // 0=Enero … 11=Diciembre
-    val anio: Int = 2025
+    val anio: Int
 )

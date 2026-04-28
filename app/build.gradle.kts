@@ -56,4 +56,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.ui.tooling)
+    implementation("androidx.core:core-splashscreen:1.2.0")
 }

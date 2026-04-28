@@ -5,4 +5,19 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <style name="Theme.MisGastos.Splash" parent="Theme.SplashScreen">
+
+        <!-- Fondo -->
+        <item name="windowSplashScreenBackground">#0D0D1A</item>
+
+        <!-- Logo -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+
+        <!-- Color fondo del icono -->
+        <item name="windowSplashScreenIconBackgroundColor">#0D0D1A</item>
+
+        <!-- Tema que se usa después -->
+        <item name="postSplashScreenTheme">@style/Theme.MisGastos</item>
+
+    </style>
 </resources>
